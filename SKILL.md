@@ -199,7 +199,7 @@ controls investigation effort; the recorded round tracks published reviews only.
    the sweep and selects investigation paths. Reconcile with earlier findings after
    discovery; no findings is a valid result.
 2. **호출부 2홉.** `sweep.py ... --caller-depth 2`로 UNITS의 `callers2`를 받아, 반환 형태·예외·전제조건이 바뀐 함수만 호출부의 호출부까지 읽는다.
-3. **좁은 테스트 실행.** 바뀐 코드를 덮는 테스트 경로만 worktree에서 저장소가 정한 좁은 테스트 명령(AGENTS.md)을 lock 파일이 가리키는 패키지 관리자나 설치된 실행 파일로 돌린다(예: `uv.lock`이 있으면 `uv run pytest <경로>`, `node_modules/.bin/vitest run <경로>`). 다른 패키지 관리자는 설치부터 돌려 자기 lock 파일을 만들 수 있다. 실패는 근거가 확실한 finding이다(출력 일부를 explanation에 인용). 테스트 환경(예: `.env.pytest`, DB, `node_modules`)이 없어 못 돌리면 건너뛰고 `_summary`에 그렇다고 적는다. AGENTS.md가 돌리지 말라는 테스트(예: 외부 API를 호출해 과금되는 평가 테스트)는 돌리지 않는다.
+3. **좁은 테스트 실행.** 바뀐 코드를 덮는 테스트 경로만 worktree에서 저장소가 정한 좁은 테스트 명령(AGENTS.md)을 lock 파일이 가리키는 패키지 관리자나 설치된 실행 파일로 돌린다(예: `uv.lock`이 있으면 `uv run pytest <경로>`, `node_modules/.bin/vitest run <경로>`). 다른 패키지 관리자는 설치부터 돌려 자기 lock 파일을 만들 수 있다. 원본 `node_modules`를 링크한 worktree에서는 lock 파일의 패키지 관리자도 부르지 않고 설치된 실행 파일(`node_modules/.bin/<도구>`)만 쓴다(아래 "린터 정책"). 실패는 근거가 확실한 finding이다(출력 일부를 explanation에 인용). 테스트 환경(예: `.env.pytest`, DB, `node_modules`)이 없어 못 돌리면 건너뛰고 `_summary`에 그렇다고 적는다. AGENTS.md가 돌리지 말라는 테스트(예: 외부 API를 호출해 과금되는 평가 테스트)는 돌리지 않는다.
 4. **낡은 base의 머지 결과.** `origin/$BASE`가 head의 조상이 아니면 임시 worktree에서 시험 머지(`git merge --no-commit --no-ff origin/$BASE`)한 상태로 바뀐 UNIT을 머지된 코드 기준으로 다시 보고 좁은 검사를 돌린 뒤, 마지막에 `git merge --abort`로 되돌린다. 머지한 뒤에만 깨지는 것은 finding이고, 텍스트 충돌은 메모다.
 
 **Round 3+:** run the unseeded discovery pass again only when `review_state.py`
