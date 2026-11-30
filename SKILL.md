@@ -199,7 +199,7 @@ controls investigation effort; the recorded round tracks published reviews only.
    the sweep and selects investigation paths. Reconcile with earlier findings after
    discovery; no findings is a valid result.
 2. **호출부 2홉.** `sweep.py ... --caller-depth 2`로 UNITS의 `callers2`를 받아, 반환 형태·예외·전제조건이 바뀐 함수만 호출부의 호출부까지 읽는다.
-3. **좁은 테스트 실행.** 바뀐 코드를 덮는 테스트 경로만 worktree에서 저장소가 정한 좁은 테스트 명령(AGENTS.md; 예: `uv run pytest <경로>`, `pnpm exec vitest run <경로>`)으로 돌린다. 실패는 근거가 확실한 finding이다(출력 일부를 explanation에 인용). 테스트 환경(예: `.env.pytest`, DB, `node_modules`)이 없어 못 돌리면 건너뛰고 `_summary`에 그렇다고 적는다. AGENTS.md가 돌리지 말라는 테스트(예: 외부 API를 호출해 과금되는 평가 테스트)는 돌리지 않는다.
+3. **좁은 테스트 실행.** 바뀐 코드를 덮는 테스트 경로만 worktree에서 저장소가 정한 좁은 테스트 명령(AGENTS.md)을 lock 파일이 가리키는 패키지 관리자나 설치된 실행 파일로 돌린다(예: `uv.lock`이 있으면 `uv run pytest <경로>`, `node_modules/.bin/vitest run <경로>`). 다른 패키지 관리자는 설치부터 돌려 자기 lock 파일을 만들 수 있다. 원본 `node_modules`를 링크한 worktree에서는 lock 파일의 패키지 관리자도 부르지 않고 설치된 실행 파일(`node_modules/.bin/<도구>`)만 쓴다(아래 "린터 정책"). 실패는 근거가 확실한 finding이다(출력 일부를 explanation에 인용). 테스트 환경(예: `.env.pytest`, DB, `node_modules`)이 없어 못 돌리면 건너뛰고 `_summary`에 그렇다고 적는다. AGENTS.md가 돌리지 말라는 테스트(예: 외부 API를 호출해 과금되는 평가 테스트)는 돌리지 않는다.
 4. **낡은 base의 머지 결과.** `origin/$BASE`가 head의 조상이 아니면 임시 worktree에서 시험 머지(`git merge --no-commit --no-ff origin/$BASE`)한 상태로 바뀐 UNIT을 머지된 코드 기준으로 다시 보고 좁은 검사를 돌린 뒤, 마지막에 `git merge --abort`로 되돌린다. 머지한 뒤에만 깨지는 것은 finding이고, 텍스트 충돌은 메모다.
 
 **Round 3+:** run the unseeded discovery pass again only when `review_state.py`
@@ -338,7 +338,7 @@ removed guard in a local artifact or console output. Do not publish coverage log
 reviewer rosters or investigation checklists in `_summary`, even in collapsed blocks.
 Publish only the verdict, blockers and material verification limits (AGENTS.md).
 
-**린터 정책 (ruff / eslint).** ruff(Python)는 순수 정적 린트라 항상 돈다. **eslint(TypeScript)**는 트리의 `node_modules`(플러그인·파서·tsconfig)가 필요해 **local-only**다 — 스캔 트리에 `node_modules/.bin/eslint`가 있을 때만 자동 실행되고, 없으면 조용히 skip(경고 한 줄)된다. 그래서 worktree(리모트 PR)엔 `node_modules`가 없어 eslint는 기본 빠지고 regex·AST·dead-code·ruff는 정상 동작한다. eslint까지 강제하려면 원본 `node_modules`를 worktree에 심볼릭 링크한 뒤 `--linter`를 붙인다 — 이 비용(설치본 공유·타입 정보 로딩)이 부담되면 그대로 skip하고 **TS 정밀 린트는 해당 레포 자체 리뷰 스킬(예: 저장소의 `pr-code-review`)에 맡긴다**.
+**린터 정책 (ruff / eslint).** ruff(Python)는 순수 정적 린트라 항상 돈다. **eslint(TypeScript)**는 트리의 `node_modules`(플러그인·파서·tsconfig)가 필요해 **local-only**다 — 스캔 트리에 `node_modules/.bin/eslint`가 있을 때만 자동 실행되고, 없으면 조용히 skip(경고 한 줄)된다. 그래서 worktree(리모트 PR)엔 `node_modules`가 없어 eslint는 기본 빠지고 regex·AST·dead-code·ruff는 정상 동작한다. eslint까지 돌리려면 원본 `node_modules`를 worktree에 심볼릭 링크한다. 그러면 `node_modules/.bin/eslint`가 보여 레인이 자동으로 돈다. 링크한 `node_modules`는 원본 체크아웃의 설치본 그 자체라, 그 worktree에서는 설치나 패키지 관리자 명령(`npm install`, `pnpm exec` 등)을 돌리지 않고 `node_modules/.bin/<도구>`를 바로 부른다. 패키지 관리자가 설치를 돌리면 원본 체크아웃의 의존성이 바뀐다 — 이 비용(설치본 공유·타입 정보 로딩)이 부담되면 그대로 skip하고 **TS 정밀 린트는 해당 레포 자체 리뷰 스킬(예: 저장소의 `pr-code-review`)에 맡긴다**.
 
 The sibling `code-review-sweep` skill supplies discovery. Optional runtime lanes
 (Ruff, ESLint, tree-sitter and Jedi) use the project environment and report missing
